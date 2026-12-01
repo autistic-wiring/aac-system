@@ -6,15 +6,23 @@ import './SplashScreen.css'
 // Same key derivation as speechAdapter preloadWords (audioId || id).
 // Fetching each once here warms the service-worker precache / HTTP cache so
 // every button sound plays instantly, including fully offline.
+const allItems = [
+  ...defaultVocabulary.core,
+  ...defaultVocabulary.folders,
+  ...Object.values(defaultVocabulary.categories).flat(),
+]
 const audioKeys = [
   ...new Set(
-    [
-      ...defaultVocabulary.core,
-      ...defaultVocabulary.folders,
-      ...Object.values(defaultVocabulary.categories).flat(),
-    ]
-      .filter((item) => item.type !== 'folder')
+    allItems
+      .filter((item) => item.type !== 'folder' && item.type !== 'empty')
       .map((item) => item.audioId || item.id)
+  ),
+]
+// Every button image across all pages: preloaded on startup so page
+// navigation is instant on flaky links and works fully offline.
+const imageUrls = [
+  ...new Set(
+    allItems.map((item) => item.image).filter(Boolean)
   ),
 ]
 
@@ -61,22 +69,35 @@ export default function SplashScreen({ onDone }) {
     }
   }
 
-  // Warm every button sound into cache with visible progress. Failures are
-  // non-fatal (offline first visit, missing file) — splash still finishes.
+  // Warm every button sound + image into cache with visible progress.
+  // Failures are non-fatal (offline first visit, missing file) — splash
+  // still finishes, and the app shell/pages work from the SW precache.
   async function warmAudioCache() {
+    const total = audioKeys.length + imageUrls.length
     let done = 0
-    setStatus(`Preparing sounds (0/${audioKeys.length})...`)
-    await Promise.all(
-      audioKeys.map(async (key) => {
+    const tick = (label) => {
+      done += 1
+      setStatus(`Preparing buttons (${done}/${total})... ${label}`)
+    }
+    setStatus(`Preparing buttons (0/${total})...`)
+    await Promise.all([
+      ...audioKeys.map(async (key) => {
         try {
           await fetch(`/audio/${key}.wav`)
         } catch {
           /* offline or missing — decode falls back to TTS/speech API */
         }
-        done += 1
-        setStatus(`Preparing sounds (${done}/${audioKeys.length})...`)
-      })
-    )
+        tick(key)
+      }),
+      ...imageUrls.map(async (src) => {
+        try {
+          await fetch(`/${src.replace(/^\//, '')}`)
+        } catch {
+          /* offline — page still renders from SW precache / icon fallback */
+        }
+        tick('img')
+      }),
+    ])
     audioDone.current = true
     maybeFinish()
   }

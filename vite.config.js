@@ -14,7 +14,7 @@ const usedAudioKeys = new Set(
     ...defaultVocabulary.folders,
     ...Object.values(defaultVocabulary.categories).flat(),
   ]
-    .filter((item) => item.type !== 'folder')
+    .filter((item) => item.type !== 'folder' && item.type !== 'empty')
     .map((item) => item.audioId || item.id)
 )
 
@@ -63,6 +63,10 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2,woff,ttf,webp}', 'audio/*.wav'],
+        cleanupOutdatedCaches: true,
+        // Take control ASAP so the second load (and low-signal reloads)
+        // serve the precached buttons/sounds even before SW re-registers.
+        clientsClaim: true,
         // Precache only button sounds in use; orphan wavs stay out of the SW install.
         manifestTransforms: [
           (entries) => ({
@@ -77,6 +81,26 @@ export default defineConfig({
           {
             urlPattern: /^http:\/\/127\.0\.0\.1:5050\//,
             handler: 'NetworkOnly',
+          },
+          // Safety net under the precache: button art + sounds serve stale
+          // cache instantly on flaky links, revalidate in background.
+          {
+            urlPattern: ({ url }) => url.pathname.startsWith('/audio/'),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'aac-audio',
+              expiration: { maxEntries: 150, maxAgeSeconds: 365 * 24 * 60 * 60 },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+          {
+            urlPattern: ({ url }) => url.pathname.startsWith('/images/'),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'aac-images',
+              expiration: { maxEntries: 150, maxAgeSeconds: 365 * 24 * 60 * 60 },
+              cacheableResponse: { statuses: [0, 200] },
+            },
           },
         ],
       },

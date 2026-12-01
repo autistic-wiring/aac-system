@@ -45,7 +45,7 @@ function playViaElement(url) {
 // key exactly or offline playback misses the cache. Invalidation is handled
 // by the SW precache revision (content hash) on each app update.
 export async function preloadWords(items) {
-  await Promise.all(items.map(async ({ id, audioId }) => {
+  await Promise.all(items.filter(({ type }) => type !== 'folder' && type !== 'empty').map(async ({ id, audioId }) => {
     const key = audioId || id;
     try {
       const buf = await fetchAndDecode(`/audio/${key}.wav`);

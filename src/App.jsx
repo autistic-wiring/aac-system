@@ -199,7 +199,7 @@ function App() {
     };
   }, [showSplash, charging]);
 
-  // Auto-clear the Express bar after 30 min with no change to its contents.
+  // Auto-clear the Express bar after 5 min with no change to its contents.
   // Any change (a new word, rollback, restore) restarts the clock. Stash the
   // message for one-shot restore, matching the Clear button.
   useEffect(() => {
@@ -207,7 +207,7 @@ function App() {
     const timer = setTimeout(() => {
       setLastMessage(expressItems);
       setExpressItems([]);
-    }, 30 * 60 * 1000);
+    }, 5 * 60 * 1000);
     return () => clearTimeout(timer);
   }, [expressItems]);
 

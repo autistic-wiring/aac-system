@@ -21,9 +21,10 @@ main.jsx → createRoot(document.getElementById('root'))
 - `currentCategory` — `null` = home, string = folder name
 - `wakeLock` — `navigator.wakeLock.request('screen')` prevents screen sleep
 - Folder navigation is pure `useState`, no router library
-- Express bar auto-clears after 30 min with no change to its contents (a `useEffect` keyed on
+- Express bar auto-clears after 5 min with no change to its contents (a `useEffect` keyed on
   `expressItems`); the message is stashed in `lastMessage` for one-shot restore, matching the
-  Clear button. Any add/rollback/restore restarts the 30-min clock. Introduced 2026-11-16.
+  Clear button. Any add/rollback/restore restarts the 5-min clock. Introduced 2026-11-16;
+  shortened from 30 min to 5 min on 2026-12-28.
 
 ## WordCard.jsx
 

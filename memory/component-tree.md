@@ -23,8 +23,10 @@ main.jsx → createRoot(document.getElementById('root'))
 - Folder navigation is pure `useState`, no router library
 - Express bar auto-clears after 5 min with no change to its contents (a `useEffect` keyed on
   `expressItems`); the message is stashed in `lastMessage` for one-shot restore, matching the
-  Clear button. Any add/rollback/restore restarts the 5-min clock. Introduced 2026-11-16;
-  shortened from 30 min to 5 min on 2026-12-28.
+  Clear button. Any add/rollback/restore restarts the 5-min clock. Uses a wall-clock `Date.now()`
+  deadline re-checked on `visibilitychange`/`focus`/`pageshow` so sleep/background resume clears
+  immediately (or waits only the remaining time). Introduced 2026-11-16; shortened from 30 min to
+  5 min on 2026-12-28; resume deadline check added 2026-12-30.
 
 ## WordCard.jsx
 

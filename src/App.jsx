@@ -202,13 +202,44 @@ function App() {
   // Auto-clear the Express bar after 5 min with no change to its contents.
   // Any change (a new word, rollback, restore) restarts the clock. Stash the
   // message for one-shot restore, matching the Clear button.
+  // Track a wall-clock deadline so resuming after sleep/background clears
+  // immediately (or waits only the remaining time) instead of trusting a
+  // paused setTimeout.
   useEffect(() => {
     if (expressItems.length === 0) return undefined;
-    const timer = setTimeout(() => {
+    const deadline = Date.now() + 5 * 60 * 1000;
+    let timer = null;
+    let cleared = false;
+    const clear = () => {
+      if (cleared) return;
+      cleared = true;
       setLastMessage(expressItems);
       setExpressItems([]);
-    }, 5 * 60 * 1000);
-    return () => clearTimeout(timer);
+    };
+    const schedule = () => {
+      if (cleared) return;
+      clearTimeout(timer);
+      const remaining = deadline - Date.now();
+      if (remaining <= 0) {
+        clear();
+      } else {
+        timer = setTimeout(clear, remaining);
+      }
+    };
+    const onResume = () => {
+      if (document.visibilityState === 'visible') schedule();
+    };
+    schedule();
+    document.addEventListener('visibilitychange', onResume);
+    window.addEventListener('focus', onResume);
+    window.addEventListener('pageshow', onResume);
+    return () => {
+      cleared = true;
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', onResume);
+      window.removeEventListener('focus', onResume);
+      window.removeEventListener('pageshow', onResume);
+    };
   }, [expressItems]);
 
   // GoTalk-style page navigation: home is the Core words page, the rest
